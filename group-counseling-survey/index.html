@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>집단상담 만족도조사</title>
+<script>
+/* ===== 설정: 바꿀 내용은 모두 여기에 있습니다 ===== */
+const 설정 = {
+  // 구글 폼의 "미리 채워진 링크". 비어 있으면 학생 화면에 "준비 중"으로 나옵니다.
+  폼주소: "",
+  // 실제 프로그램으로 바꾼 뒤 false로 고치면 예시 안내가 사라집니다.
+  예시프로그램: false,
+  프로그램: [
+    { 이름: "신입생 적응지원 집단상담", 설명: "대학 생활에 적응하며 겪는 고민 나누기" },
+    { 이름: "재학생 스트레스 관리 집단상담", 설명: "내 스트레스를 알아차리고 다루는 방법 찾기" }
+  ],
+  학기: ["2026학년도 2학기", "2026학년도 겨울방학", "2027학년도 1학기", "2027학년도 여름방학", "2027학년도 2학기"],
+  // 5점 척도. 만족=true인 문항만 전체 평균에 넣습니다.
+  척도: [
+    { 짧게: "내용", 문항: "프로그램 내용이 만족스러웠다", 만족: true },
+    { 짧게: "진행자", 문항: "진행자가 집단을 잘 이끌었다", 만족: true },
+    { 짧게: "분위기", 문항: "편안하고 안전한 분위기에서 이야기할 수 있었다", 만족: true },
+    { 짧게: "도움 정도", 문항: "나에게 실제로 도움이 되었다", 만족: true },
+    { 짧게: "시간과 장소", 문항: "운영 시간과 장소가 적절했다", 만족: true },
+    { 짧게: "추천 의향", 문항: "다른 학생에게 추천하고 싶다", 만족: false }
+  ],
+  // 여러 개 선택. 선택지에는 쉼표(,)와 세미콜론(;)을 쓰지 마세요.
+  선호: [
+    { 짧게: "원하는 주제", 문항: "다음에 참여하고 싶은 주제를 모두 골라 주세요", 선택지: ["대인관계", "스트레스와 감정 조절", "자기이해", "진로와 취업", "발표불안", "학업과 집중력", "연애와 이별", "대학생활 적응"] },
+    { 짧게: "편한 시간대", 문항: "참여하기 편한 시간대를 모두 골라 주세요", 선택지: ["평일 오전", "평일 점심", "평일 오후", "평일 저녁", "주말", "방학 중"] },
+    { 짧게: "원하는 진행 방식", 문항: "원하는 진행 방식을 모두 골라 주세요", 선택지: ["하루에 끝나는 프로그램", "매주 만나는 4회 이하", "매주 만나는 5회 이상", "온라인", "미술이나 놀이 같은 활동 중심", "이야기 나누기 중심"] }
+  ],
+  불편: { 문항: "불편했던 점을 모두 골라 주세요", 없음: "불편한 점이 없었다", 선택지: ["시간대가 맞지 않았다", "장소가 불편했다", "회기가 너무 짧았다", "회기가 너무 길었다", "인원이 너무 많았다", "인원이 너무 적었다", "내 이야기를 꺼내기 부담스러웠다", "안내가 부족했다", "불편한 점이 없었다"] },
+  의견: [
+    { 짧게: "좋았던 점", 문항: "좋았던 점을 자유롭게 적어 주세요" },
+    { 짧게: "바라는 점", 문항: "아쉬웠던 점이나 바라는 점을 적어 주세요" }
+  ],
+  프로그램문항: "참여한 프로그램을 골라 주세요",
+  학기문항: "참여한 학기를 골라 주세요",
+  낮은점수: 3.5,   // 평균이 이보다 낮으면 "낮음"으로 표시
+  많은불편: 20,    // 이 비율(%) 이상이 고른 불편을 점검할 점에 표시
+  최소응답: 5      // 응답이 이보다 적은 프로그램은 비교에서 뺌
+};
+/* ===== 설정 끝 ===== */
+</script>
+<style>
+:root{--ink:#17302b;--sub:#52665f;--bg:#f1f6f4;--card:#fff;--line:#d3dfda;--main:#0f6b5a;--dark:#0a4d41;--soft:#dcece7;--warn:#9a3412;--warnbg:#fdeee4}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.65 Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:1000px;margin:0 auto;padding:36px 20px 24px}
+h1{font-size:clamp(1.7rem,5vw,2.5rem);line-height:1.3;letter-spacing:-.03em;margin:0 0 12px;text-wrap:balance}
+h2{font-size:1.3rem;line-height:1.4;margin:0 0 6px;letter-spacing:-.02em}
+h3{font-size:1.02rem;margin:0 0 8px}
+p{margin:0 0 10px}
+.sub{color:var(--sub);font-size:.94rem}
+a{color:var(--main)}
+:focus-visible{outline:3px solid #e08a2e;outline-offset:2px}
+.hero{display:grid;grid-template-columns:1fr 190px;gap:28px;align-items:center;margin-bottom:28px}
+.hero svg{width:100%;height:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 18px;border:1px solid var(--main);border-radius:8px;background:var(--main);color:#fff;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--dark)}
+.btn.line{background:#fff;color:var(--main)}
+.btn.line:hover{background:var(--soft)}
+.btn.small{min-height:40px;padding:5px 12px;font-size:.9rem}
+.list{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.list li{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:18px 20px}
+.list li+li{border-top:1px solid var(--line)}
+.list strong{display:block;font-size:1.08rem}
+.list .btn,.wait{flex:none}
+.wait{color:var(--sub);background:var(--bg);border-radius:8px;padding:9px 16px}
+.note{background:var(--soft);border-radius:8px;padding:12px 16px;margin:0 0 16px}
+.note.warn{background:var(--warnbg);color:var(--warn)}
+.note p:last-child{margin:0}
+.know{margin:24px 0 0;padding-left:1.2em}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{font-weight:600;font-size:.94rem}
+input,select,textarea{display:block;width:100%;min-height:44px;margin-top:4px;padding:9px 11px;border:1px solid #81968e;border-radius:8px;background:#fff;color:var(--ink);font:inherit}
+textarea{min-height:110px;resize:vertical}
+.row>label{flex:1 1 220px}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:600;padding:8px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0}
+.stats dt{color:var(--sub);font-size:.92rem}
+.stats dd{margin:0;font-size:1.9rem;font-weight:700;line-height:1.3}
+.stats small{font-size:.9rem;font-weight:400;color:var(--sub)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:760px;font-variant-numeric:tabular-nums}
+th,td{padding:10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child{text-align:left;white-space:normal;min-width:150px;position:sticky;left:0;background:#fff}
+thead th{font-size:.9rem;color:var(--sub)}
+td.low{background:var(--warnbg);color:var(--warn);font-weight:700}
+td.low small{display:block;font-weight:600}
+.few td,.few th{color:var(--sub)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:26px;margin-top:14px}
+.bars{list-style:none;margin:0;padding:0}
+.bars li{margin-bottom:11px;font-size:.95rem}
+.bars .t{display:flex;justify-content:space-between;gap:10px}
+.bars .v{white-space:nowrap;color:var(--sub);font-variant-numeric:tabular-nums}
+.track{height:10px;background:#e8efec;border-radius:0 4px 4px 0;overflow:hidden;margin-top:3px}
+.fill{height:100%;background:var(--main);border-radius:0 4px 4px 0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.opinions{margin:0;padding-left:1.2em}
+.opinions li{margin-bottom:7px;white-space:pre-line}
+.checks{margin:0;padding-left:1.2em}
+.checks li{margin-bottom:7px}
+ol.steps{padding-left:1.4em}
+ol.steps>li{margin-bottom:12px}
+.q{border-top:1px solid var(--line);padding:14px 0}
+.q ul{margin:4px 0 10px;padding-left:1.2em;color:var(--sub);font-size:.93rem}
+footer{max-width:1000px;margin:0 auto;padding:0 20px 36px;font-size:.92rem}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;max-width:90vw}
+@media(max-width:620px){main{padding-top:24px}.hero{grid-template-columns:1fr;gap:8px}.hero svg{width:112px;grid-row:1}.list li{flex-direction:column;align-items:stretch}.wait{text-align:center}section{padding:18px 16px}.stats dd{font-size:1.45rem}.stats small{display:block}}
+@media print{body{background:#fff}.noprint,footer,#toast{display:none!important}section{border:0;padding:8px 0}.scroll{overflow:visible}table{min-width:0;font-size:.8rem}th,td{padding:5px}li,tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main id="student">
+  <div class="hero">
+    <div>
+      <h1>참여한 집단상담은 어땠나요?</h1>
+      <p>참여한 프로그램을 골라 주세요. 약 3분이면 끝나고, 답은 더 나은 프로그램을 만드는 데 씁니다.</p>
+    </div>
+    <svg viewBox="0 0 200 200" aria-hidden="true" id="ring"></svg>
+  </div>
+  <div id="exampleNote" class="note" hidden>지금 보이는 프로그램은 예시입니다. 실제 프로그램으로 바꾼 뒤 사용하세요.</div>
+  <ul class="list" id="programs"></ul>
+  <ul class="know">
+    <li>이름, 학번, 연락처를 묻지 않습니다.</li>
+    <li>상담에서 나눈 이야기나 다른 참여자의 이름은 적지 말아 주세요.</li>
+    <li>여러 프로그램에 참여했다면 프로그램마다 한 번씩 답해 주세요.</li>
+  </ul>
+</main>
+
+<main id="staff" hidden>
+  <h1>만족도 결과 분석</h1>
+  <p class="sub">넣은 자료는 이 브라우저 안에서만 계산합니다. 어디에도 보내거나 저장하지 않으며, 창을 닫으면 사라집니다.</p>
+
+  <section class="noprint">
+    <h2>응답 자료 넣기</h2>
+    <p class="sub">구글 시트에서 파일 → 다운로드 → 쉼표로 구분된 값(.csv)을 골라 받은 파일을 넣으세요.</p>
+    <div class="row">
+      <label>CSV 파일<input type="file" id="file" accept=".csv,.tsv,.txt,text/csv"></label>
+      <button class="btn line" id="sampleBtn" type="button">예시 데이터 보기</button>
+    </div>
+    <details>
+      <summary>파일 대신 표를 붙여 넣기</summary>
+      <label>시트에서 제목 줄까지 모두 복사해 붙여 넣으세요<textarea id="paste"></textarea></label>
+      <p></p><button class="btn small" id="pasteBtn" type="button">붙여 넣은 표 분석하기</button>
+    </details>
+  </section>
+
+  <div id="msg" role="status" aria-live="polite"></div>
+  <div id="result" hidden>
+    <section class="noprint">
+      <div class="row">
+        <label>학기<select id="fTerm"></select></label>
+        <label>프로그램<select id="fProg"></select></label>
+        <button class="btn line" id="copyBtn" type="button">요약 복사</button>
+        <button class="btn line" id="printBtn" type="button">인쇄</button>
+      </div>
+    </section>
+    <div id="report"></div>
+  </div>
+
+  <section class="noprint">
+    <h2>구글 폼 만들기</h2>
+    <p>폼은 하나만 만드세요. 모든 프로그램의 답이 시트 한 장에 모여야 서로 비교할 수 있습니다.</p>
+    <details>
+      <summary>만드는 순서 보기</summary>
+      <ol class="steps">
+        <li>구글 폼에서 새 양식을 만들고, 아래 문항을 순서대로 복사해 넣습니다. 선택지는 한 번에 붙여 넣으면 여러 줄로 나뉩니다. 문항을 고치면 분석 화면이 열을 찾지 못하니 그대로 쓰세요.</li>
+        <li>설정의 응답 항목에서 이메일 주소 수집과 응답 횟수 1회 제한을 모두 끕니다. 학교 계정이라면 학교 밖 사용자도 답할 수 있는지 확인하고, 양식을 게시합니다.</li>
+        <li>응답 탭에서 Sheets에 연결을 눌러 새 시트를 만듭니다.</li>
+        <li>더보기(점 세 개) 메뉴에서 미리 채워진 링크 가져오기를 누릅니다. 참여한 프로그램 문항에서 아무 프로그램이나 하나만 고르고 링크를 복사합니다.</li>
+        <li>복사한 링크를 바로 아래에서 확인한 뒤, 이 파일 맨 위 설정의 폼주소에 넣습니다. Claude에게 링크를 주고 넣어 달라고 해도 됩니다.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>문항 복사하기</summary>
+      <div id="questions"></div>
+    </details>
+    <details>
+      <summary>폼 링크 확인하기</summary>
+      <label>미리 채워진 링크<input type="url" id="link" placeholder="https://docs.google.com/forms/d/e/.../viewform?..."></label>
+      <p></p><button class="btn small" id="linkBtn" type="button">확인하기</button>
+      <div id="linkMsg" role="status" aria-live="polite" style="margin-top:12px"></div>
+    </details>
+  </section>
+</main>
+<footer class="noprint"><a href="#staff" id="switch">담당자용 결과 분석</a></footer>
+<div id="toast" role="status" hidden></div>
+
+<script type="text/plain" id="sample">타임스탬프,참여한 프로그램을 골라 주세요,참여한 학기를 골라 주세요,프로그램 내용이 만족스러웠다,진행자가 집단을 잘 이끌었다,편안하고 안전한 분위기에서 이야기할 수 있었다,나에게 실제로 도움이 되었다,운영 시간과 장소가 적절했다,다른 학생에게 추천하고 싶다,다음에 참여하고 싶은 주제를 모두 골라 주세요,참여하기 편한 시간대를 모두 골라 주세요,원하는 진행 방식을 모두 골라 주세요,불편했던 점을 모두 골라 주세요,좋았던 점을 자유롭게 적어 주세요,아쉬웠던 점이나 바라는 점을 적어 주세요
+2026. 12. 23,예시 라 집단상담,2026학년도 겨울방학,2,4,4,2,2,4,대학생활 적응,평일 저녁,미술이나 놀이 같은 활동 중심,시간대가 맞지 않았다,,[예시] 저녁 시간에도 열어 주세요
+2026. 12. 1,예시 가 집단상담,2026학년도 2학기,5,5,3,3,3,5,학업과 집중력,평일 저녁,매주 만나는 5회 이상,불편한 점이 없었다,,
+2026. 12. 17,예시 나 집단상담,2026학년도 겨울방학,5,4,5,3,3,4,"스트레스와 감정 조절, 진로와 취업, 대학생활 적응","평일 저녁, 방학 중",매주 만나는 5회 이상,"시간대가 맞지 않았다, 회기가 너무 짧았다",,
+2026. 12. 16,예시 라 집단상담,2026학년도 2학기,3,5,4,2,5,5,자기이해,평일 저녁,"매주 만나는 5회 이상, 미술이나 놀이 같은 활동 중심","회기가 너무 길었다, 내 이야기를 꺼내기 부담스러웠다",[예시] 비슷한 고민을 나눠서 좋았습니다,
+2026. 12. 19,예시 나 집단상담,2026학년도 겨울방학,4,4,4,4,3,4,"진로와 취업, 연애와 이별",평일 오후,이야기 나누기 중심,인원이 너무 많았다,,[예시] 회기가 조금 더 길면 좋겠습니다
+2026. 12. 7,예시 마 집단상담,2026학년도 겨울방학,4,4,3,5,3,4,스트레스와 감정 조절,"평일 저녁, 방학 중","하루에 끝나는 프로그램, 매주 만나는 5회 이상",불편한 점이 없었다,"[예시] 활동이 재미있고, 부담이 적었습니다",
+2026. 12. 2,예시 마 집단상담,2026학년도 겨울방학,5,3,5,4,4,5,"자기이해, 학업과 집중력, 연애와 이별",평일 저녁,"하루에 끝나는 프로그램, 미술이나 놀이 같은 활동 중심",장소가 불편했다,[예시] 나를 돌아보는 시간이 되었습니다,
+2026. 12. 2,예시 가 집단상담,2026학년도 겨울방학,5,5,5,4,3,5,"스트레스와 감정 조절, 대학생활 적응","평일 점심, 평일 오후","하루에 끝나는 프로그램, 매주 만나는 5회 이상",시간대가 맞지 않았다,,[예시] 저녁 시간에도 열어 주세요
+2026. 12. 19,예시 다 집단상담,2026학년도 겨울방학,4,4,4,4,4,5,자기이해,평일 점심,하루에 끝나는 프로그램,시간대가 맞지 않았다,[예시] 나를 돌아보는 시간이 되었습니다,
+2026. 12. 16,예시 가 집단상담,2026학년도 2학기,4,3,5,4,2,4,"대인관계, 스트레스와 감정 조절","평일 오후, 평일 저녁","하루에 끝나는 프로그램, 미술이나 놀이 같은 활동 중심",안내가 부족했다,,
+2026. 12. 16,예시 가 집단상담,2026학년도 2학기,3,5,5,4,3,3,"스트레스와 감정 조절, 진로와 취업, 학업과 집중력","평일 점심, 방학 중","매주 만나는 5회 이상, 미술이나 놀이 같은 활동 중심",불편한 점이 없었다,[예시] 진행자가 편하게 이끌어 주었습니다,[예시] 장소 안내를 더 자세히 해 주세요
+2026. 12. 2,예시 나 집단상담,2026학년도 겨울방학,4,5,5,5,2,3,대인관계,평일 오후,"매주 만나는 4회 이하, 미술이나 놀이 같은 활동 중심",시간대가 맞지 않았다,,
+2026. 12. 13,예시 나 집단상담,2026학년도 2학기,5,5,4,4,4,4,"학업과 집중력, 연애와 이별, 대학생활 적응",평일 오후,미술이나 놀이 같은 활동 중심,"시간대가 맞지 않았다, 인원이 너무 많았다",,
+2026. 12. 9,예시 나 집단상담,2026학년도 겨울방학,5,4,5,4,3,4,대인관계,"평일 오후, 방학 중","미술이나 놀이 같은 활동 중심, 이야기 나누기 중심",불편한 점이 없었다,,"[예시] 활동을 늘려 주세요
+쉬는 시간도 있으면 좋겠습니다"
+2026. 12. 16,예시 가 집단상담,2026학년도 겨울방학,5,4,5,5,4,5,"대인관계, 자기이해, 학업과 집중력",평일 오전,"하루에 끝나는 프로그램, 매주 만나는 4회 이하","인원이 너무 많았다, 내 이야기를 꺼내기 부담스러웠다",[예시] 진행자가 편하게 이끌어 주었습니다,
+2026. 12. 19,예시 마 집단상담,2026학년도 겨울방학,4,5,4,4,5,4,자기이해,"평일 점심, 주말",매주 만나는 4회 이하,시간대가 맞지 않았다,[예시] 나를 돌아보는 시간이 되었습니다,
+2026. 12. 6,예시 다 집단상담,2026학년도 2학기,5,5,4,4,5,4,대인관계,평일 저녁,하루에 끝나는 프로그램,"시간대가 맞지 않았다, 안내가 부족했다",,
+2026. 12. 6,예시 다 집단상담,2026학년도 겨울방학,5,5,5,2,5,5,"학업과 집중력, 연애와 이별","평일 저녁, 방학 중","하루에 끝나는 프로그램, 온라인",회기가 너무 짧았다,[예시] 비슷한 고민을 나눠서 좋았습니다,
+2026. 12. 14,예시 라 집단상담,2026학년도 겨울방학,3,3,4,3,4,4,"스트레스와 감정 조절, 진로와 취업, 대학생활 적응",주말,매주 만나는 5회 이상,내 이야기를 꺼내기 부담스러웠다,[예시] 나를 돌아보는 시간이 되었습니다,
+2026. 12. 18,예시 다 집단상담,2026학년도 2학기,4,5,5,5,4,4,연애와 이별,평일 저녁,"하루에 끝나는 프로그램, 미술이나 놀이 같은 활동 중심","시간대가 맞지 않았다, 회기가 너무 짧았다","[예시] 활동이 재미있고, 부담이 적었습니다",
+2026. 12. 21,예시 라 집단상담,2026학년도 겨울방학,4,3,3,2,3,3,학업과 집중력,평일 저녁,"매주 만나는 4회 이하, 미술이나 놀이 같은 활동 중심",내 이야기를 꺼내기 부담스러웠다,,
+2026. 12. 5,예시 라 집단상담,2026학년도 겨울방학,3,4,5,3,4,3,발표불안,평일 오후,"하루에 끝나는 프로그램, 매주 만나는 4회 이하",인원이 너무 많았다,,
+2026. 12. 20,예시 다 집단상담,2026학년도 2학기,4,3,4,3,4,5,스트레스와 감정 조절,평일 점심,하루에 끝나는 프로그램,불편한 점이 없었다,"[예시] 활동이 재미있고, 부담이 적었습니다",
+2026. 12. 11,예시 라 집단상담,2026학년도 2학기,4,3,3,3,4,3,"스트레스와 감정 조절, 자기이해",방학 중,"매주 만나는 4회 이하, 매주 만나는 5회 이상",불편한 점이 없었다,,
+2026. 12. 13,예시 가 집단상담,2026학년도 2학기,5,5,4,2,4,4,학업과 집중력,"평일 저녁, 방학 중","매주 만나는 4회 이하, 이야기 나누기 중심",불편한 점이 없었다,[예시] 진행자가 편하게 이끌어 주었습니다,
+2026. 12. 16,예시 나 집단상담,2026학년도 겨울방학,5,4,5,4,4,3,연애와 이별,평일 점심,이야기 나누기 중심,"시간대가 맞지 않았다, 내 이야기를 꺼내기 부담스러웠다",[예시] 진행자가 편하게 이끌어 주었습니다,[예시] 저녁 시간에도 열어 주세요
+2026. 12. 9,예시 나 집단상담,2026학년도 2학기,5,5,4,4,4,4,"스트레스와 감정 조절, 자기이해","주말, 방학 중","온라인, 이야기 나누기 중심",안내가 부족했다,,
+2026. 12. 11,예시 가 집단상담,2026학년도 2학기,4,5,5,4,2,4,대인관계,"평일 오후, 평일 저녁","하루에 끝나는 프로그램, 온라인",회기가 너무 길었다,,
+2026. 12. 21,예시 가 집단상담,2026학년도 겨울방학,4,5,4,5,4,5,"대인관계, 진로와 취업",평일 저녁,이야기 나누기 중심,불편한 점이 없었다,,
+2026. 12. 7,예시 나 집단상담,2026학년도 2학기,2,5,5,4,4,5,"스트레스와 감정 조절, 진로와 취업, 연애와 이별",주말,"매주 만나는 4회 이하, 온라인","시간대가 맞지 않았다, 내 이야기를 꺼내기 부담스러웠다",,
+2026. 12. 2,예시 가 집단상담,2026학년도 2학기,4,5,5,5,4,4,"대인관계, 스트레스와 감정 조절, 발표불안",평일 저녁,매주 만나는 5회 이상,"회기가 너무 짧았다, 안내가 부족했다",,[예시] 회기가 조금 더 길면 좋겠습니다
+2026. 12. 3,예시 가 집단상담,2026학년도 2학기,4,4,5,3,4,5,학업과 집중력,"평일 오후, 평일 저녁","매주 만나는 4회 이하, 이야기 나누기 중심",불편한 점이 없었다,,[예시] 회기가 조금 더 길면 좋겠습니다
+2026. 12. 21,예시 다 집단상담,2026학년도 겨울방학,5,4,3,4,5,4,"자기이해, 학업과 집중력, 연애와 이별","평일 점심, 평일 오후","매주 만나는 4회 이하, 미술이나 놀이 같은 활동 중심",불편한 점이 없었다,,"[예시] 활동을 늘려 주세요
+쉬는 시간도 있으면 좋겠습니다"
+2026. 12. 23,예시 가 집단상담,2026학년도 2학기,5,5,4,4,3,5,대인관계,"평일 점심, 평일 오후","매주 만나는 4회 이하, 이야기 나누기 중심",불편한 점이 없었다,,
+2026. 12. 20,예시 다 집단상담,2026학년도 2학기,4,5,5,5,3,4,진로와 취업,"평일 점심, 평일 저녁","매주 만나는 5회 이상, 미술이나 놀이 같은 활동 중심",불편한 점이 없었다,,
+2026. 12. 21,예시 다 집단상담,2026학년도 겨울방학,4,4,4,5,4,5,대인관계,"평일 저녁, 주말",미술이나 놀이 같은 활동 중심,시간대가 맞지 않았다,,[예시] 장소 안내를 더 자세히 해 주세요
+2026. 12. 13,예시 가 집단상담,2026학년도 겨울방학,4,5,5,4,4,4,대인관계,"평일 오전, 주말","미술이나 놀이 같은 활동 중심, 이야기 나누기 중심","시간대가 맞지 않았다, 인원이 너무 적었다",[예시] 진행자가 편하게 이끌어 주었습니다,
+2026. 12. 3,예시 라 집단상담,2026학년도 겨울방학,4,5,3,3,3,4,"대인관계, 자기이해, 연애와 이별","평일 점심, 평일 저녁","미술이나 놀이 같은 활동 중심, 이야기 나누기 중심",불편한 점이 없었다,[예시] 비슷한 고민을 나눠서 좋았습니다,"[예시] 활동을 늘려 주세요
+쉬는 시간도 있으면 좋겠습니다"
+2026. 12. 10,예시 라 집단상담,2026학년도 2학기,3,3,4,3,4,2,"진로와 취업, 학업과 집중력","평일 오후, 평일 저녁","매주 만나는 4회 이하, 매주 만나는 5회 이상","시간대가 맞지 않았다, 장소가 불편했다",,"[예시] 활동을 늘려 주세요
+쉬는 시간도 있으면 좋겠습니다"
+2026. 12. 16,예시 나 집단상담,2026학년도 2학기,4,5,4,3,2,4,자기이해,평일 오후,"매주 만나는 4회 이하, 온라인","장소가 불편했다, 내 이야기를 꺼내기 부담스러웠다","[예시] 활동이 재미있고, 부담이 적었습니다",
+2026. 12. 11,예시 가 집단상담,2026학년도 겨울방학,3,4,5,5,5,4,"자기이해, 진로와 취업, 연애와 이별",평일 저녁,이야기 나누기 중심,내 이야기를 꺼내기 부담스러웠다,[예시] 진행자가 편하게 이끌어 주었습니다,
+2026. 12. 6,예시 다 집단상담,2026학년도 겨울방학,5,5,5,4,3,5,"학업과 집중력, 연애와 이별","평일 점심, 평일 저녁",매주 만나는 4회 이하,불편한 점이 없었다,[예시] 비슷한 고민을 나눠서 좋았습니다,"[예시] 활동을 늘려 주세요
+쉬는 시간도 있으면 좋겠습니다"
+2026. 12. 20,예시 라 집단상담,2026학년도 2학기,3,3,3,3,4,4,"스트레스와 감정 조절, 학업과 집중력",방학 중,"미술이나 놀이 같은 활동 중심, 이야기 나누기 중심","시간대가 맞지 않았다, 내 이야기를 꺼내기 부담스러웠다","[예시] 활동이 재미있고, 부담이 적었습니다",
+2026. 12. 18,예시 나 집단상담,2026학년도 겨울방학,4,5,3,5,3,4,자기이해,"평일 오후, 평일 저녁","하루에 끝나는 프로그램, 매주 만나는 4회 이하","시간대가 맞지 않았다, 회기가 너무 짧았다",,
+2026. 12. 10,예시 다 집단상담,2026학년도 겨울방학,4,3,5,5,4,4,"스트레스와 감정 조절, 연애와 이별",평일 저녁,하루에 끝나는 프로그램,불편한 점이 없었다,,"[예시] 활동을 늘려 주세요
+쉬는 시간도 있으면 좋겠습니다"
+2026. 12. 12,예시 나 집단상담,2026학년도 2학기,4,5,4,2,4,5,"대인관계, 자기이해, 대학생활 적응",평일 저녁,미술이나 놀이 같은 활동 중심,"시간대가 맞지 않았다, 인원이 너무 많았다",[예시] 진행자가 편하게 이끌어 주었습니다,[예시] 장소 안내를 더 자세히 해 주세요
+2026. 12. 9,예시 가 집단상담,2026학년도 2학기,5,5,5,4,2,5,스트레스와 감정 조절,"평일 저녁, 방학 중","하루에 끝나는 프로그램, 매주 만나는 4회 이하",장소가 불편했다,,
+2026. 12. 11,예시 나 집단상담,2026학년도 겨울방학,4,4,4,4,2,3,"대인관계, 연애와 이별","평일 점심, 평일 오후","매주 만나는 4회 이하, 이야기 나누기 중심",불편한 점이 없었다,,
+2026. 12. 13,예시 가 집단상담,2026학년도 2학기,4,5,5,5,4,4,"발표불안, 학업과 집중력, 연애와 이별","평일 점심, 평일 저녁",하루에 끝나는 프로그램,"시간대가 맞지 않았다, 내 이야기를 꺼내기 부담스러웠다",,
+2026. 12. 7,예시 라 집단상담,2026학년도 2학기,3,3,5,3,5,3,연애와 이별,평일 저녁,"매주 만나는 4회 이하, 미술이나 놀이 같은 활동 중심",안내가 부족했다,,
+2026. 12. 1,예시 가 집단상담,2026학년도 겨울방학,5,4,4,5,3,4,"학업과 집중력, 대학생활 적응",평일 저녁,"매주 만나는 4회 이하, 매주 만나는 5회 이상",시간대가 맞지 않았다,[예시] 진행자가 편하게 이끌어 주었습니다,[예시] 저녁 시간에도 열어 주세요
+2026. 12. 21,예시 다 집단상담,2026학년도 2학기,4,4,5,5,4,4,"스트레스와 감정 조절, 자기이해, 대학생활 적응",평일 오전,미술이나 놀이 같은 활동 중심,불편한 점이 없었다,,
+2026. 12. 16,예시 가 집단상담,2026학년도 2학기,4,5,5,4,3,3,"대인관계, 스트레스와 감정 조절, 학업과 집중력","평일 저녁, 방학 중","온라인, 미술이나 놀이 같은 활동 중심","인원이 너무 많았다, 내 이야기를 꺼내기 부담스러웠다",,[예시] 회기가 조금 더 길면 좋겠습니다
+2026. 12. 15,예시 라 집단상담,2026학년도 겨울방학,3,3,3,4,4,3,"대인관계, 자기이해, 학업과 집중력",평일 저녁,"하루에 끝나는 프로그램, 미술이나 놀이 같은 활동 중심",시간대가 맞지 않았다,,
+2026. 12. 13,예시 나 집단상담,2026학년도 겨울방학,5,4,4,5,2,2,대인관계,방학 중,"하루에 끝나는 프로그램, 매주 만나는 4회 이하",불편한 점이 없었다,[예시] 진행자가 편하게 이끌어 주었습니다,
+2026. 12. 23,예시 나 집단상담,2026학년도 2학기,4,4,4,5,3,4,자기이해,평일 오후,미술이나 놀이 같은 활동 중심,"시간대가 맞지 않았다, 회기가 너무 짧았다",[예시] 비슷한 고민을 나눠서 좋았습니다,[예시] 저녁 시간에도 열어 주세요
+2026. 12. 11,예시 다 집단상담,2026학년도 2학기,4,5,5,3,5,4,"학업과 집중력, 연애와 이별",평일 저녁,온라인,불편한 점이 없었다,[예시] 비슷한 고민을 나눠서 좋았습니다,
+2026. 12. 9,예시 라 집단상담,2026학년도 겨울방학,3,4,4,3,3,2,"대인관계, 스트레스와 감정 조절, 연애와 이별",평일 오전,하루에 끝나는 프로그램,회기가 너무 짧았다,[예시] 나를 돌아보는 시간이 되었습니다,
+2026. 12. 23,예시 라 집단상담,2026학년도 2학기,3,4,3,2,2,4,"대인관계, 연애와 이별",평일 오전,이야기 나누기 중심,장소가 불편했다,[예시] 진행자가 편하게 이끌어 주었습니다,
+2026. 12. 14,예시 라 집단상담,2026학년도 겨울방학,4,5,4,3,4,4,"진로와 취업, 연애와 이별",평일 저녁,"하루에 끝나는 프로그램, 매주 만나는 5회 이상","시간대가 맞지 않았다, 내 이야기를 꺼내기 부담스러웠다",,
+2026. 12. 21,예시 마 집단상담,2026학년도 겨울방학,5,4,4,4,4,3,자기이해,"평일 저녁, 방학 중","하루에 끝나는 프로그램, 매주 만나는 4회 이하",불편한 점이 없었다,,
+2026. 12. 23,예시 다 집단상담,2026학년도 2학기,4,4,4,5,4,4,"대인관계, 스트레스와 감정 조절, 연애와 이별",평일 오후,이야기 나누기 중심,불편한 점이 없었다,,
+2026. 12. 21,예시 나 집단상담,2026학년도 겨울방학,5,4,3,4,3,4,"진로와 취업, 발표불안","평일 오후, 주말",하루에 끝나는 프로그램,불편한 점이 없었다,,
+2026. 12. 2,예시 다 집단상담,2026학년도 겨울방학,5,4,4,4,4,5,"대인관계, 진로와 취업",평일 오후,온라인,불편한 점이 없었다,,"[예시] 활동을 늘려 주세요
+쉬는 시간도 있으면 좋겠습니다"
+2026. 12. 17,예시 다 집단상담,2026학년도 2학기,5,5,5,4,4,4,"대인관계, 학업과 집중력, 연애와 이별",방학 중,하루에 끝나는 프로그램,"장소가 불편했다, 내 이야기를 꺼내기 부담스러웠다",,
+2026. 12. 12,예시 라 집단상담,2026학년도 2학기,3,3,4,4,4,4,"대인관계, 자기이해, 대학생활 적응","평일 점심, 평일 저녁","하루에 끝나는 프로그램, 미술이나 놀이 같은 활동 중심",내 이야기를 꺼내기 부담스러웠다,,
+2026. 12. 4,예시 가 집단상담,2026학년도 2학기,4,4,5,4,4,5,"스트레스와 감정 조절, 자기이해","평일 점심, 평일 저녁","매주 만나는 5회 이상, 이야기 나누기 중심",시간대가 맞지 않았다,,
+2026. 12. 11,예시 가 집단상담,2026학년도 겨울방학,4,4,4,4,5,3,"대인관계, 학업과 집중력","평일 저녁, 방학 중","매주 만나는 4회 이하, 미술이나 놀이 같은 활동 중심",불편한 점이 없었다,,[예시] 저녁 시간에도 열어 주세요
+2026. 12. 21,예시 가 집단상담,2026학년도 2학기,4,4,3,4,4,5,대인관계,평일 저녁,매주 만나는 4회 이하,시간대가 맞지 않았다,[예시] 진행자가 편하게 이끌어 주었습니다,
+2026. 12. 24,예시 다 집단상담,2026학년도 2학기,5,5,4,4,5,4,"스트레스와 감정 조절, 진로와 취업","평일 오후, 평일 저녁","하루에 끝나는 프로그램, 매주 만나는 4회 이하","인원이 너무 많았다, 내 이야기를 꺼내기 부담스러웠다","[예시] 활동이 재미있고, 부담이 적었습니다",[예시] 저녁 시간에도 열어 주세요
+2026. 12. 11,예시 가 집단상담,2026학년도 겨울방학,4,4,4,4,3,4,"대인관계, 스트레스와 감정 조절, 진로와 취업","평일 점심, 평일 저녁",매주 만나는 4회 이하,불편한 점이 없었다,,[예시] 저녁 시간에도 열어 주세요
+2026. 12. 5,예시 나 집단상담,2026학년도 겨울방학,4,5,4,4,3,3,연애와 이별,평일 저녁,"하루에 끝나는 프로그램, 매주 만나는 4회 이하",장소가 불편했다,,[예시] 저녁 시간에도 열어 주세요
+2026. 12. 21,예시 나 집단상담,2026학년도 2학기,4,5,5,4,3,4,자기이해,"평일 점심, 평일 저녁",하루에 끝나는 프로그램,불편한 점이 없었다,,
+2026. 12. 16,예시 가 집단상담,2026학년도 2학기,5,5,4,3,5,4,진로와 취업,"주말, 방학 중","미술이나 놀이 같은 활동 중심, 이야기 나누기 중심","시간대가 맞지 않았다, 안내가 부족했다",[예시] 진행자가 편하게 이끌어 주었습니다,
+2026. 12. 21,예시 나 집단상담,2026학년도 2학기,4,4,4,5,3,3,스트레스와 감정 조절,"평일 점심, 평일 오후","매주 만나는 4회 이하, 이야기 나누기 중심",불편한 점이 없었다,[예시] 나를 돌아보는 시간이 되었습니다,
+2026. 12. 3,예시 가 집단상담,2026학년도 겨울방학,5,4,5,4,4,4,진로와 취업,"평일 저녁, 방학 중","하루에 끝나는 프로그램, 미술이나 놀이 같은 활동 중심",안내가 부족했다,[예시] 진행자가 편하게 이끌어 주었습니다,"[예시] 활동을 늘려 주세요
+쉬는 시간도 있으면 좋겠습니다"
+2026. 12. 6,예시 라 집단상담,2026학년도 겨울방학,3,4,3,3,5,3,"대인관계, 발표불안, 연애와 이별","평일 오전, 평일 저녁","온라인, 이야기 나누기 중심",회기가 너무 짧았다,,[예시] 장소 안내를 더 자세히 해 주세요
+2026. 12. 23,예시 다 집단상담,2026학년도 겨울방학,5,5,5,5,5,3,"대인관계, 진로와 취업, 학업과 집중력",평일 점심,매주 만나는 4회 이하,불편한 점이 없었다,"[예시] 활동이 재미있고, 부담이 적었습니다","[예시] 활동을 늘려 주세요
+쉬는 시간도 있으면 좋겠습니다"
+2026. 12. 24,예시 가 집단상담,2026학년도 2학기,4,4,4,4,4,4,"대인관계, 스트레스와 감정 조절, 진로와 취업",주말,매주 만나는 4회 이하,인원이 너무 많았다,,
+2026. 12. 23,예시 다 집단상담,2026학년도 2학기,4,5,3,5,4,4,"대인관계, 진로와 취업, 연애와 이별",평일 오후,미술이나 놀이 같은 활동 중심,불편한 점이 없었다,"[예시] 활동이 재미있고, 부담이 적었습니다",[예시] 장소 안내를 더 자세히 해 주세요
+2026. 12. 11,예시 나 집단상담,2026학년도 겨울방학,4,4,4,5,3,4,자기이해,"평일 저녁, 주말",미술이나 놀이 같은 활동 중심,불편한 점이 없었다,,
+2026. 12. 13,예시 나 집단상담,2026학년도 2학기,5,4,4,4,3,4,스트레스와 감정 조절,평일 오후,"하루에 끝나는 프로그램, 미술이나 놀이 같은 활동 중심",회기가 너무 짧았다,,[예시] 회기가 조금 더 길면 좋겠습니다
+2026. 12. 5,예시 나 집단상담,2026학년도 겨울방학,3,5,4,4,3,4,"학업과 집중력, 대학생활 적응","평일 오후, 평일 저녁","매주 만나는 4회 이하, 온라인",불편한 점이 없었다,[예시] 진행자가 편하게 이끌어 주었습니다,
+</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "on") e.addEventListener("click", v); else if (v != null) e.setAttribute(k, v);
+  }
+  e.append(...kids.flat().filter(x => x != null));   // 글자는 항상 글자로만 들어갑니다
+  return e;
+}
+const names = 설정.프로그램.map(p => p.이름);
+
+/* 화면 전환 */
+function route() {
+  const staff = location.hash === "#staff";
+  $("staff").hidden = !staff; $("student").hidden = staff;
+  $("switch").textContent = staff ? "학생 화면으로 돌아가기" : "담당자용 결과 분석";
+  $("switch").setAttribute("href", staff ? "#" : "#staff");
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+
+/* 둥글게 앉은 자리 그림 */
+(() => {
+  const NS = "http://www.w3.org/2000/svg";
+  for (let i = 0; i < 8; i++) {
+    const c = document.createElementNS(NS, "circle"), a = i * Math.PI / 4;
+    c.setAttribute("cx", 100 + 72 * Math.sin(a)); c.setAttribute("cy", 100 - 72 * Math.cos(a));
+    c.setAttribute("r", 19); c.setAttribute("fill", i === 1 ? "#e08a2e" : i % 2 ? "#8fbfb2" : "#0f6b5a");
+    $("ring").append(c);
+  }
+})();
+
+/* 폼 링크 */
+function checkLink(s) {
+  let u; try { u = new URL(s.trim()); } catch { return { error: "링크 형식이 아닙니다. 복사한 링크를 그대로 넣어 주세요." }; }
+  if (u.protocol !== "https:" || u.hostname !== "docs.google.com" || !u.pathname.startsWith("/forms/"))
+    return { error: "구글 폼의 미리 채워진 링크가 아닙니다. https://docs.google.com/forms/ 로 시작해야 합니다." };
+  if (/\/edit$/.test(u.pathname)) return { error: "폼을 고치는 주소입니다. 미리 채워진 링크를 넣어 주세요." };
+  const key = [...u.searchParams].filter(([k, v]) => k.startsWith("entry.") && names.includes(v)).map(([k]) => k)[0];
+  return { url: u, key };
+}
+function formUrl(link, name) {
+  const u = new URL(link.url);
+  if (link.key) u.searchParams.set(link.key, name);
+  else [...u.searchParams.keys()].filter(k => k.startsWith("entry.")).forEach(k => u.searchParams.delete(k));
+  return u.href;
+}
+function drawPrograms(raw) {
+  const link = raw ? checkLink(raw) : null, ok = link && !link.error;
+  $("programs").replaceChildren(...설정.프로그램.map(p => h("li", {},
+    h("div", {}, h("strong", {}, p.이름), h("span", { class: "sub" }, p.설명)),
+    ok ? h("a", { class: "btn", href: formUrl(link, p.이름), target: "_blank", rel: "noopener noreferrer", "aria-label": p.이름 + " 설문 참여하기 (새 창)" }, "설문 참여하기")
+       : h("span", { class: "wait" }, "준비 중"))));
+}
+$("linkBtn").onclick = () => {
+  const link = checkLink($("link").value), box = $("linkMsg");
+  if (link.error) return box.replaceChildren(h("div", { class: "note warn" }, link.error));
+  drawPrograms($("link").value);
+  box.replaceChildren(h("div", { class: link.key ? "note" : "note warn" },
+    h("p", {}, link.key ? "좋습니다. 프로그램마다 이름이 미리 선택됩니다." : "링크에서 프로그램 이름을 찾지 못했습니다. 폼은 열리지만 학생이 프로그램을 직접 골라야 합니다. 폼의 선택지와 설정의 프로그램 이름이 같은지 확인하세요."),
+    h("p", {}, "지금 이 창의 학생 화면에만 적용했습니다. 계속 쓰려면 파일 맨 위 설정의 폼주소에 넣어야 합니다.")));
+};
+
+/* 복사 */
+let toastTimer;
+function toast(t) { $("toast").textContent = t; $("toast").hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").hidden = true, 2500); }
+async function copy(text) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch {
+    const t = h("textarea", { style: "position:fixed;top:0;opacity:0" }); t.value = text;
+    document.body.append(t); t.select(); try { ok = document.execCommand("copy"); } catch {} t.remove();
+  }
+  toast(ok ? "복사했습니다." : "복사하지 못했습니다. 글자를 직접 선택해 복사해 주세요.");
+}
+
+/* 문항 안내 */
+(() => {
+  const list = [
+    { t: 설정.프로그램문항, k: "드롭다운, 필수", o: names },
+    { t: 설정.학기문항, k: "드롭다운, 필수", o: 설정.학기 },
+    ...설정.척도.map(q => ({ t: q.문항, k: "선형 배율 1~5, 필수 (1 전혀 아니다, 5 매우 그렇다)" })),
+    ...설정.선호.map(q => ({ t: q.문항, k: "체크박스", o: q.선택지 })),
+    { t: 설정.불편.문항, k: "체크박스", o: 설정.불편.선택지 },
+    ...설정.의견.map(q => ({ t: q.문항, k: "장문형, 선택 (설명에 '이름이나 상담에서 나눈 이야기는 적지 마세요'를 넣으세요)" }))
+  ];
+  $("questions").append(...list.map((q, i) => h("div", { class: "q" },
+    h("h3", {}, `${i + 1}. ${q.t}`), h("p", { class: "sub" }, q.k),
+    q.o ? h("ul", {}, q.o.map(o => h("li", {}, o))) : null,
+    h("div", { class: "row" },
+      h("button", { class: "btn line small", type: "button", "aria-label": `${i + 1}번 문항 복사`, on: () => copy(q.t) }, "문항 복사"),
+      q.o ? h("button", { class: "btn line small", type: "button", "aria-label": `${i + 1}번 선택지 복사`, on: () => copy(q.o.join("\n")) }, "선택지 복사") : null))));
+})();
+
+/* 표 읽기: 따옴표 안의 쉼표와 줄바꿈도 처리 */
+function parseTable(text) {
+  text = text.replace(/^\uFEFF/, "");
+  const first = text.split(/\r?\n/, 1)[0], sep = first.includes("\t") ? "\t" : ",";
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += c; i++; } else q = false; } else cell += c; }
+    else if (c === '"' && cell === "") q = true;
+    else if (c === sep) { row.push(cell); cell = ""; }
+    else if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+    else if (c !== "\r") cell += c;
+  }
+  row.push(cell); rows.push(row);
+  return rows.map(r => r.map(x => x.trim())).filter(r => r.some(x => x));
+}
+const norm = s => s.normalize("NFC").replace(/[\s.,?!*]/g, "");
+
+function readData(text) {
+  const rows = parseTable(text);
+  if (rows.length < 2) return { error: "응답이 없습니다. 제목 줄과 응답이 모두 들어 있는지 확인해 주세요." };
+  const head = rows[0].map(norm), missing = [];
+  const col = t => { const i = head.indexOf(norm(t)); if (i < 0) missing.push(t); return i; };
+  const iP = col(설정.프로그램문항), iT = col(설정.학기문항);
+  const iS = 설정.척도.map(q => col(q.문항)), iL = 설정.선호.map(q => col(q.문항));
+  const iB = col(설정.불편.문항), iO = 설정.의견.map(q => col(q.문항));
+  if (iP < 0 || iS.every(i => i < 0)) return { error: "이 설문의 응답이 아닌 것 같습니다. 프로그램 문항이나 점수 문항을 찾지 못했습니다. 제목 줄이 들어 있는지, 문항을 고치지 않았는지 확인해 주세요." };
+  let bad = 0;
+  const get = (r, i) => i < 0 ? "" : r[i] || "";
+  const multi = (s, opts) => {
+    const parts = [...new Set(s.split(/[,;]/).map(x => x.trim()).filter(Boolean))], known = parts.filter(x => opts.includes(x));
+    return known.length < parts.length ? [...known, "목록에 없는 답"] : known;
+  };
+  const data = rows.slice(1).map(r => ({
+    program: get(r, iP) || "프로그램 답 없음", term: get(r, iT) || "학기 답 없음",
+    scores: iS.map(i => { const v = get(r, i), m = /^([1-5])(?:\.0+)?점?$/.exec(v); if (v && !m) bad++; return m ? +m[1] : null; }),
+    likes: iL.map((i, k) => multi(get(r, i), 설정.선호[k].선택지)),
+    bads: multi(get(r, iB), 설정.불편.선택지),
+    opinions: iO.map(i => get(r, i))
+  }));
+  return { data, missing, bad };
+}
+
+/* 계산 */
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const fmt = v => v == null ? "–" : (Math.round(v * 100 + 1e-7) / 100).toFixed(2);
+const itemMean = (d, i) => mean(d.map(r => r.scores[i]).filter(v => v != null));
+const satMean = d => mean(d.flatMap(r => r.scores.filter((v, i) => v != null && 설정.척도[i].만족)));
+const iRec = 설정.척도.findIndex(q => !q.만족);
+const isLow = v => v != null && v < 설정.낮은점수;
+function count(lists, exclude) {
+  const base = lists.filter(l => l.length).length, m = new Map();
+  lists.flat().forEach(x => { if (x !== exclude) m.set(x, (m.get(x) || 0) + 1); });
+  return { base, items: [...m].map(([name, n]) => ({ name, n, pct: n / base * 100 })).sort((a, b) => b.n - a.n) };
+}
+const topNames = c => c.items.filter(x => x.n === c.items[0].n).map(x => x.name).join(", ");
+function analyze(d) {
+  const progs = [...new Set([...names, ...d.map(r => r.program)])].map(name => {
+    const rows = d.filter(r => r.program === name);
+    return { name, n: rows.length, few: rows.length < 설정.최소응답, items: 설정.척도.map((_, i) => itemMean(rows, i)), avg: satMean(rows) };
+  }).filter(p => p.n);
+  const rec = d.map(r => r.scores[iRec]).filter(v => v != null);
+  const likes = 설정.선호.map((_, k) => count(d.map(r => r.likes[k])));
+  const bads = count(d.map(r => r.bads), 설정.불편.없음);
+  const checks = [];
+  progs.filter(p => !p.few).flatMap(p => p.items.map((v, i) => ({ p: p.name, q: 설정.척도[i].짧게, v }))).filter(x => isLow(x.v))
+    .sort((a, b) => a.v - b.v).slice(0, 5).forEach(x => checks.push(`${x.p}: '${x.q}' 평균이 ${fmt(x.v)}점으로 낮습니다.`));
+  if (bads.base >= 설정.최소응답) bads.items.filter(b => b.pct >= 설정.많은불편)
+    .forEach(b => checks.push(`불편한 점에 답한 ${bads.base}명 중 ${b.n}명(${Math.round(b.pct)}%)이 '${b.name}'를 골랐습니다.`));
+  return { n: d.length, avg: satMean(d), rec, recPct: rec.length ? rec.filter(v => v >= 4).length / rec.length * 100 : null, progs, likes, bads, noBad: d.filter(r => r.bads.includes(설정.불편.없음)).length, checks };
+}
+
+/* 결과 그리기 */
+let all = null, isSample = false, last = null;
+function bars(c) {
+  if (!c.items.length) return h("p", { class: "sub" }, "답이 없습니다.");
+  return h("ul", { class: "bars" }, c.items.map(x => h("li", {},
+    h("div", { class: "t" }, h("span", {}, x.name), h("span", { class: "v" }, `${x.n}명 (${Math.round(x.pct)}%)`)),
+    h("div", { class: "track", "aria-hidden": "true" }, h("div", { class: "fill", style: `width:${x.pct}%` })))));
+}
+function render() {
+  const t = $("fTerm").value, p = $("fProg").value;
+  const d = all.filter(r => (!t || r.term === t) && (!p || r.program === p));
+  const box = $("report");
+  if (!d.length) { last = null; return box.replaceChildren(h("div", { class: "note" }, "고른 조건에 맞는 응답이 없습니다.")); }
+  const a = analyze(d); last = a;
+  const scope = `${t || "모든 학기"}, ${p || "모든 프로그램"}`;
+  a.scope = scope;
+  const few = a.progs.filter(x => x.few);
+  const opinions = 설정.의견.map((q, k) => h("div", {}, h("h3", {}, q.짧게),
+    ...a.progs.map(g => { const list = d.filter(r => r.program === g.name && r.opinions[k]).map(r => r.opinions[k]);
+      return list.length ? h("details", { open: "" }, h("summary", {}, `${g.name} (${list.length}건)`), h("ul", { class: "opinions" }, list.map(o => h("li", {}, o)))) : null; }),
+    d.some(r => r.opinions[k]) ? null : h("p", { class: "sub" }, "의견이 없습니다.")));
+  box.replaceChildren(...[
+    isSample ? h("div", { class: "note warn" }, "예시 데이터입니다. 실제 학생의 응답이 아닙니다.") : null,
+    few.length ? h("div", { class: "note warn" }, `응답이 ${설정.최소응답}명보다 적은 프로그램이 있습니다(${few.map(x => x.name).join(", ")}). 누가 답했는지 드러날 수 있으니 결과를 나눌 때 조심하세요. 점검할 점의 프로그램 비교에서는 뺐습니다.`) : null,
+    h("section", {}, h("h2", {}, "요약"), h("p", { class: "sub" }, scope),
+      h("dl", { class: "stats" },
+        h("div", {}, h("dt", {}, "응답"), h("dd", {}, `${a.n}건`)),
+        h("div", {}, h("dt", {}, "만족도 평균"), h("dd", {}, fmt(a.avg), h("small", {}, " / 5점"))),
+        h("div", {}, h("dt", {}, "추천 의향"), h("dd", {}, a.recPct == null ? "–" : Math.round(a.recPct) + "%", h("small", {}, " 4~5점"))))),
+    h("section", {}, h("h2", {}, "점검할 점"),
+      h("p", { class: "sub" }, `평균 ${설정.낮은점수}점 미만(낮은 순으로 5개까지)과 ${설정.많은불편}% 이상이 고른 불편을 자동으로 골랐습니다.`),
+      a.checks.length ? h("ul", { class: "checks" }, a.checks.map(c => h("li", {}, c))) : h("p", {}, a.progs.every(x => x.few) ? "응답이 적어 판단하지 않았습니다." : "기준에 걸린 항목이 없습니다.")),
+    h("section", {}, h("h2", {}, "프로그램 비교"),
+      h("p", { class: "sub" }, "5점 만점 평균입니다. 만족도 평균에는 추천 의향을 넣지 않았습니다."),
+      h("div", { class: "scroll", tabindex: "0", role: "region", "aria-label": "프로그램 비교표" }, h("table", {},
+        h("thead", {}, h("tr", {}, ["프로그램", "응답", ...설정.척도.map(q => q.짧게), "만족도 평균"].map(x => h("th", { scope: "col" }, x)))),
+        h("tbody", {}, a.progs.map(g => h("tr", { class: g.few ? "few" : null },
+          h("th", { scope: "row" }, g.name), h("td", {}, `${g.n}건`),
+          [...g.items, g.avg].map(v => isLow(v) && !g.few ? h("td", { class: "low" }, fmt(v), h("small", {}, "낮음")) : h("td", {}, fmt(v))))))))),
+    h("section", {}, h("h2", {}, "학생들이 원하는 프로그램"), h("p", { class: "sub" }, "여러 개를 고를 수 있어 합이 100%를 넘습니다. 비율은 그 문항에 답한 사람 기준입니다."),
+      h("div", { class: "cols" }, 설정.선호.map((q, k) => h("div", {}, h("h3", {}, q.짧게), bars(a.likes[k]))))),
+    h("section", {}, h("h2", {}, "불편했던 점"), h("p", { class: "sub" }, `불편한 점이 없었다는 답은 ${a.noBad}명입니다.`), bars(a.bads)),
+    h("section", {}, h("h2", {}, "자유 의견"), h("p", { class: "sub" }, "보고서에 옮길 때는 이름이나 개인 사정이 들어 있지 않은지 확인하세요."), h("div", { class: "cols" }, opinions))
+  ].filter(Boolean));
+}
+function fillSelect(el, label, values) { el.replaceChildren(h("option", { value: "" }, label), ...values.map(v => h("option", { value: v }, v))); }
+function load(text, sample) {
+  const r = readData(text), msg = $("msg");
+  $("result").hidden = true; all = last = null; $("report").replaceChildren(); msg.replaceChildren();
+  if (r.error) return msg.append(h("div", { class: "note warn" }, r.error));
+  all = r.data; isSample = !!sample || all.some(x => x.opinions.some(o => o.startsWith("[예시]")));
+  if (r.missing.length) msg.append(h("div", { class: "note warn" }, `찾지 못한 문항이 있어 빼고 계산했습니다: ${r.missing.join(" / ")}`));
+  if (r.bad) msg.append(h("div", { class: "note warn" }, `1~5점이 아닌 점수 ${r.bad}개는 빼고 계산했습니다.`));
+  const order = (vals, base) => [...base.filter(x => vals.has(x)), ...[...vals].filter(x => !base.includes(x))];
+  fillSelect($("fTerm"), "모든 학기", order(new Set(all.map(x => x.term)), 설정.학기));
+  fillSelect($("fProg"), "모든 프로그램", order(new Set(all.map(x => x.program)), names));
+  $("result").hidden = false; render(); $("result").scrollIntoView();
+}
+$("fTerm").onchange = $("fProg").onchange = render;
+$("file").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const fail = t => { $("result").hidden = true; all = last = null; $("msg").replaceChildren(h("div", { class: "note warn" }, t)); };
+  try {
+    const b = await f.arrayBuffer(), u = new Uint8Array(b);
+    if (u[0] === 0x50 && u[1] === 0x4b) return fail("엑셀 파일이나 압축 파일입니다. 압축 파일이면 풀어서 안에 든 CSV를 넣고, 엑셀이면 CSV로 저장해 넣어 주세요.");
+    let text; try { text = new TextDecoder("utf-8", { fatal: true }).decode(b); } catch { text = new TextDecoder("euc-kr").decode(b); }
+    load(text);
+  } catch { fail("파일을 읽지 못했습니다. 다시 골라 주세요."); }
+  finally { e.target.value = ""; }
+};
+$("pasteBtn").onclick = () => load($("paste").value);
+$("sampleBtn").onclick = () => load($("sample").textContent.trim(), true);
+$("printBtn").onclick = () => print();
+$("copyBtn").onclick = () => {
+  if (!last) return toast("복사할 결과가 없습니다.");
+  const a = last, L = [`집단상담 만족도 결과${isSample ? " (예시 데이터)" : ""}`, `범위: ${a.scope}`, `응답 ${a.n}건, 만족도 평균 ${fmt(a.avg)}점(5점 만점), 추천 의향 ${a.recPct == null ? "답 없음" : Math.round(a.recPct) + "%"}`, "", "프로그램별 만족도 평균"];
+  a.progs.forEach(p => L.push(`- ${p.name}: ${fmt(p.avg)}점 (${p.n}건${p.few ? ", 응답이 적어 참고만" : ""})`));
+  L.push("", "가장 많이 고른 답");
+  설정.선호.forEach((q, k) => { const c = a.likes[k]; if (c.items.length) L.push(`- ${q.짧게}: ${topNames(c)} (${c.items[0].n}명, ${Math.round(c.items[0].pct)}%)`); });
+  L.push("", "점검할 점", ...(a.checks.length ? a.checks.map(c => "- " + c) : [a.progs.every(x => x.few) ? "- 응답이 적어 판단하지 않음" : "- 기준에 걸린 항목 없음"]));
+  copy(L.join("\n"));
+};
+
+$("exampleNote").hidden = !설정.예시프로그램;
+drawPrograms(설정.폼주소); route();
+</script>
+</body>
+</html>
